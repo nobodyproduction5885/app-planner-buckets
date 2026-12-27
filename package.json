@@ -1,0 +1,50 @@
+{
+  "name": "planner-buckets",
+  "private": true,
+  "version": "1.3.0",
+  "description": "Local-first planning board for projects, buckets, and tasks.",
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "scripts": {
+    "dev": "npm run security:environment && vite",
+    "build": "npm run security:environment && tsc -b && vite build && npm run verify:production-assets",
+    "preview": "vite preview",
+    "tauri": "npm run security:environment && tauri",
+    "desktop:dev": "npm run security:environment && tauri dev",
+    "desktop:build": "npm run security:environment && npm run release:check && node scripts/release/build-private-desktop.mjs",
+    "release:check": "node scripts/release/check-release-config.mjs",
+    "verify:production-assets": "node scripts/security/production-assets.mjs",
+    "security:environment": "node scripts/security/privacy.mjs --environment",
+    "privacy:check": "node scripts/security/privacy.mjs",
+    "security:check": "npm run security:environment && node --test scripts/security/privacy.check.mjs scripts/security/privacy.repository.check.mjs scripts/security/private-policy.check.mjs scripts/security/runtime-network.check.mjs scripts/security/audit-dependencies.check.mjs scripts/security/package-privacy.check.mjs scripts/security/production-assets.check.mjs scripts/acceptance/native-profile.check.mjs scripts/acceptance/workspace-browser.check.mjs scripts/acceptance/workspace-native-inspect.check.mjs scripts/acceptance/workspace-native.check.mjs && npm run privacy:check && npm run release:check",
+    "verify:security": "npm run security:check && node scripts/security/audit-dependencies.mjs",
+    "test": "npm run security:environment && vitest run",
+    "test:watch": "npm run security:environment && vitest",
+    "verify": "npm run security:check && npm run test && npm run build",
+    "package:privacy": "node scripts/security/package-privacy.mjs",
+    "devtools:react": "npm run security:environment && npx --yes react-devtools@8.0.0",
+    "acceptance:workspace:browser": "node scripts/acceptance/workspace-browser.mjs",
+    "acceptance:workspace:native-inspect": "node scripts/acceptance/workspace-native-inspect.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-clipboard-manager": "2.3.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "^5.1.0",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6",
+    "vitest": "^4.1.11"
+  }
+}

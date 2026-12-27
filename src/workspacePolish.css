@@ -1,0 +1,220 @@
+/* Component polish only. responsiveLayout.css remains the narrow shell/scroll owner. */
+[data-project-color="blue"] { --project-accent: #5b85ed; }
+[data-project-color="teal"] { --project-accent: #279f96; }
+[data-project-color="green"] { --project-accent: #4b9d68; }
+[data-project-color="amber"] { --project-accent: #c88b31; }
+[data-project-color="violet"] { --project-accent: #9674df; }
+[data-project-color="rose"] { --project-accent: #cf789c; }
+[data-project-color="cyan"] { --project-accent: #369bbb; }
+[data-project-color="slate"] { --project-accent: #8292aa; }
+
+.app-header h1 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  letter-spacing: -0.035em;
+}
+.app-header .eyebrow { font-size: 0.7rem; letter-spacing: 0.09em; }
+.app-header .brand-icon { width: 46px; height: 46px; box-shadow: none; }
+
+.sidepanel .panel-card { min-width: 0; box-shadow: none; }
+.sidepanel .panel-card:hover { transform: none; box-shadow: none; }
+.sidepanel .sidebar-disclosure-region { padding: 10px 12px 12px; }
+.sidepanel .sidebar-disclosure-region > :first-child { margin-top: 0; }
+.sidepanel .sidebar-disclosure-toggle { padding: 11px 12px; font-weight: 650; }
+.sidepanel .sidebar-disclosure-title { overflow-wrap: anywhere; }
+.sidepanel .section-helper { margin: 0; line-height: 1.45; font-size: 0.79rem; }
+.sidepanel .sidepanel-version { padding: 6px 12px 10px; }
+
+.sidepanel input:not([type="checkbox"]):not([type="radio"]),
+.sidepanel select,
+.sidepanel textarea {
+  min-width: 0;
+  border-color: color-mix(in oklab, var(--border) 84%, var(--text) 16%);
+  line-height: 1.4;
+}
+.sidepanel input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.sidepanel select:focus-visible,
+.sidepanel textarea:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.sidepanel .panel-details {
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sidepanel .panel-details > summary {
+  min-height: 42px;
+  padding: 10px 4px;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 650;
+}
+.sidepanel .archive-controls { border: 0; padding: 4px 0; background: transparent; }
+.sidepanel .pin-recommendation { margin-bottom: 0; font-style: normal; }
+.sidepanel .template-guidance-row,
+.sidepanel .starter-project-header { flex-wrap: wrap; }
+.sidepanel .template-help-button { min-height: 36px; }
+.sidepanel .template-tip { padding: 8px; background: transparent; }
+.sidepanel .starter-project-builder { min-width: 0; box-shadow: none; }
+
+.quick-add-hint {
+  margin: -2px 0 3px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sidepanel .primary-button {
+  min-height: 40px;
+  background: #3659c8;
+  border-color: #3659c8;
+  color: #fff;
+}
+.sidepanel .primary-button:hover { background: #2c49a9; border-color: #2c49a9; }
+.sidepanel .primary-button:disabled { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+
+.project-list { min-width: 0; }
+.project-search-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.project-search-row input { flex: 1; min-width: 0; }
+.project-search-row .text-button { flex: 0 0 auto; }
+.project-button-list {
+  display: grid;
+  gap: 7px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.project-button-list li { min-width: 0; }
+.project-switch-button {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid color-mix(in oklab, var(--project-accent) 46%, var(--border));
+  border-radius: 9px;
+  box-shadow: inset 4px 0 0 var(--project-accent);
+  background: color-mix(in oklab, var(--surface) 94%, var(--project-accent) 6%);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.project-switch-button:hover { background: color-mix(in oklab, var(--surface) 86%, var(--project-accent) 14%); }
+.project-switch-button[aria-pressed="true"] {
+  border-color: var(--project-accent);
+  background: color-mix(in oklab, var(--surface) 82%, var(--project-accent) 18%);
+}
+.project-switch-button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.project-switch-name { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; font-weight: 650; line-height: 1.35; }
+.project-switch-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 0.7rem; }
+.project-switch-meta:empty { display: none; }
+.project-pin-badge { font-weight: 550; }
+.project-active-badge { margin-left: auto; color: var(--text); font-weight: 700; }
+.project-duplicate-hint { font-size: 0.68rem; }
+.project-show-more { min-height: 38px; width: 100%; font-size: 0.8rem; }
+.project-color-settings { min-width: 0; }
+.project-color-settings > summary {
+  padding: 8px 2px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.project-color-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  background: var(--project-accent);
+  border: 1px solid color-mix(in oklab, var(--text) 24%, transparent);
+  vertical-align: middle;
+}
+.project-color-settings > summary .project-color-dot { margin-right: 5px; }
+.project-color-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+  gap: 5px;
+  min-width: 0;
+  border: 0;
+  padding: 4px 0 8px;
+  margin: 0;
+}
+.project-color-picker legend { padding: 0 0 6px; color: var(--text); font-size: 0.79rem; font-weight: 650; overflow-wrap: anywhere; }
+.project-color-option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.project-color-option:has(input:checked) { border-color: var(--primary); background: var(--surface-2); }
+.project-color-option:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+.project-color-option input { margin: 0; width: 14px; height: 14px; flex: 0 0 14px; accent-color: var(--primary); }
+.project-color-auto { grid-column: 1 / -1; }
+.project-preference-message { margin: 8px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.project-create-row { min-width: 0; }
+.project-create-row input { min-width: 0; }
+.project-settings .project-select-label { margin-top: 4px; }
+.project-settings .project-select-label > span,
+.project-settings .project-edit-grid label > span { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.project-settings .project-edit-grid label { display: grid; gap: 5px; min-width: 0; }
+.project-settings .project-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.project-settings .project-row-actions .secondary-button { font-size: 0.75rem; min-height: 34px; }
+.project-delete-row { padding-top: 8px; border-top: 1px solid var(--border); }
+.project-delete-row .secondary-button { min-height: 34px; font-size: 0.75rem; }
+
+/* Clip decorations, not the real task-list scroll owner or drag coordinates. */
+.task-list { align-content: start; grid-auto-rows: max-content; padding: 4px; scrollbar-width: thin; }
+.task-list .task-card { overflow: clip; }
+.task-list .drop-slot { overflow: clip; }
+.task-card-header .task-title { min-width: 0; overflow-wrap: anywhere; }
+.task-card p { overflow-wrap: anywhere; }
+.task-card .task-card-actions { display: grid; gap: 7px; margin-top: 10px; }
+.task-placement-actions,
+.task-edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.task-placement-actions .drag-hint { margin-right: 0; min-width: 28px; height: 28px; }
+.task-placement-actions .task-move-button { width: 30px; height: 30px; }
+.task-placement-actions .text-button,
+.task-edit-actions .text-button { min-height: 30px; padding: 5px 8px; }
+.task-edit-actions { padding-top: 6px; border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
+.task-card.completed { opacity: 1; }
+.task-card.completed .task-title { color: var(--muted); }
+.task-list .task-card.is-selected { box-shadow: 0 0 0 1px var(--primary); }
+.task-placement-actions button:focus-visible,
+.task-edit-actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.storage-location-disclosure { min-width: 0; }
+.storage-path-toggle { min-height: 34px; text-align: left; }
+.storage-location-hint { color: var(--muted); font-size: 0.75rem; line-height: 1.4; margin: 8px 0; }
+.storage-status-paths { margin-top: 8px; }
+.storage-status-paths > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.storage-status-paths code { white-space: normal; overflow-wrap: anywhere; user-select: text; }
+.storage-status-heading { flex-wrap: wrap; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .project-switch-button { transition: none; }
+}
+@media (forced-colors: active) {
+  .project-switch-button { border-color: ButtonText; box-shadow: none; }
+  .project-switch-button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .project-switch-button:focus-visible { outline: 3px solid ButtonText; outline-offset: 2px; }
+  .project-active-badge { color: ButtonText; }
+  .project-color-option:has(input:checked) { border-color: Highlight; }
+}

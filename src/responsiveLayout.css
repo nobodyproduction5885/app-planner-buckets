@@ -1,0 +1,107 @@
+/*
+ * Responsive shell ownership.
+ *
+ * styles.css owns the desktop shell plus component-level narrow sizing. This
+ * file intentionally loads afterward and is the single owner of <=800px page,
+ * workspace, board-grid, sidepanel-state, and board-frame layout behavior.
+ * Keeping the high-specificity sidepanel state selectors here prevents desktop
+ * state rules from winning the narrow cascade.
+ */
+@media (max-width: 800px) {
+  body {
+    overflow: auto;
+  }
+
+  .app-shell {
+    height: auto;
+  }
+
+  .workspace-layout {
+    height: auto;
+  }
+
+  .workspace-layout.sidepanel-open .board-stage,
+  .workspace-layout.sidepanel-closed .board-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-stage {
+    grid-template-rows: auto auto auto;
+    height: auto;
+  }
+
+  .board-stage-toolbar,
+  .sidepanel,
+  .board-frame {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sidepanel {
+    overflow: visible;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .workspace-layout .sidepanel.open,
+  .workspace-layout .sidepanel.collapsed {
+    gap: 10px;
+    padding-right: 0;
+  }
+
+  .workspace-layout .sidepanel.open {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Show the board in the initial narrow viewport. Keep DOM and tab order
+     unchanged and expose all controls through the existing toggle. */
+  .workspace-layout .sidepanel.collapsed > :not(.sidepanel-toggle-group) {
+    display: none;
+  }
+
+  .sidepanel-toggle-group {
+    display: flex;
+    width: 100%;
+  }
+
+  .sidepanel-toggle {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Auto-open lock is desktop-only; mobile controls are explicitly toggled. */
+  .sidepanel-lock-toggle {
+    display: none;
+  }
+
+  .board-stage-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .board-frame {
+    height: min(74dvh, 980px);
+    min-height: 0;
+  }
+}
+
+/* Phone-width app identity: compact with planning controls on explicit reveal.
+   The existing narrow layout still owns board scrolling and full sidebar. */
+@media (max-width: 480px) {
+  .app-shell { padding: 12px; gap: 8px; }
+  .app-header { gap: 10px; }
+  .app-header .brand-block {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .app-header .brand-block > div { min-width: 0; }
+  .app-header .brand-icon { width: 40px; height: 40px; border-radius: 10px; }
+  .app-header .brand-block h1 { font-size: clamp(1.25rem, 5.2vw, 1.5rem); line-height: 1.18; }
+  .app-header .brand-block .subtitle { font-size: 0.8rem; line-height: 1.35; }
+  .app-header .header-actions { width: 100%; gap: 8px; }
+  .app-header .header-search-stack { width: 100%; }
+}

@@ -1,0 +1,28 @@
+/* Save/draft feedback must remain visible even when the original planner is hidden. */
+.workspace-root > .workspace-save-status,
+.workspace-dialog > .workspace-save-status {
+  display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  margin: 0; padding: 7px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font-size: 0.76rem; line-height: 1.45;
+}
+.workspace-root .workspace-save-status[data-save-failed="true"],
+.workspace-dialog .workspace-save-status[data-save-failed="true"] {
+  color: var(--text); background: var(--surface-2); border-inline-start: 3px solid var(--danger);
+}
+.workspace-save-status > span { min-width: 0; overflow-wrap: anywhere; }
+.workspace-save-status .workspace-save-warning { flex-basis: 100%; }
+.workspace-save-status .secondary-button { min-height: 32px; padding: 4px 9px; font-size: 0.74rem; }
+.workspace-dialog .workspace-draft-confirm,
+.workspace-dialog .workspace-draft-conflict {
+  margin: 0 0 14px; padding: 12px; border: 1px solid var(--danger); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); line-height: 1.5;
+}
+.workspace-dialog .workspace-draft-confirm p,
+.workspace-dialog .workspace-draft-conflict p { margin: 7px 0; font-size: 0.82rem; }
+.workspace-dialog .workspace-draft-confirm button { min-height: 36px; }
+.workspace-overview h1:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+@media (forced-colors: active) {
+  .workspace-save-status[data-save-failed="true"],
+  .workspace-dialog .workspace-draft-confirm,
+  .workspace-dialog .workspace-draft-conflict { border-color: CanvasText; }
+}
