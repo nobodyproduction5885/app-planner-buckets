@@ -18,6 +18,12 @@ Start with a disposable task list. Test backup and restore in an empty workspace
 
 Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
 
+## Continuous integration
+
+Pull requests and pushes to main check the source inventory, CI policy, private build configuration, privacy patterns, application tests and production assets. CI runs without signing, publishing or installing the desktop app. Full installed-lifecycle checks require separate Windows acceptance scripts outside this source snapshot.
+
+The private build guard accepts only the reviewed workflow. After reviewing a CI change, update its LF-normalized SHA-256 in `scripts/release/check-release-config.mjs` and run `node --test scripts/security/ci-policy.check.mjs`.
+
 ## Check the source
 
 Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the available checks. Start in a clean checkout at the repository root.
