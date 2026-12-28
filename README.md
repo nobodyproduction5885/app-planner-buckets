@@ -1,10 +1,10 @@
 # Planner Buckets
 
-**Application** · Source under review
+**Application** Â· Source under review
 
 Organize tasks across areas, projects, planners and buckets with desktop persistence.
 
-[Current scope](docs/STATUS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Current scope](docs/STATUS.md) Â· [Security](SECURITY.md) Â· [Contributing](CONTRIBUTING.md)
 
 ## Try a small example
 
@@ -17,6 +17,12 @@ Create a task in a spare bucket. Move it, restart the test workspace and verify 
 Start with a disposable task list. Test backup and restore in an empty workspace before moving personal plans.
 
 Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
+
+## Continuous integration
+
+Pull requests and pushes to main check the source inventory, CI policy, private build configuration, privacy patterns, application tests and production assets. CI runs without signing, publishing or installing the desktop app. Full installed-lifecycle checks require separate Windows acceptance scripts outside this source snapshot.
+
+The private build guard accepts only the reviewed workflow. After reviewing a CI change, update its LF-normalized SHA-256 in `scripts/release/check-release-config.mjs` and run `node --test scripts/security/ci-policy.check.mjs`.
 
 ## Check the source
 

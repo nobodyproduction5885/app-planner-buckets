@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ export function validatePrivateBuild(config) {
   if (tauri.plugins?.updater || tauri.bundle?.createUpdaterArtifacts === true || releaseTauri.bundle?.createUpdaterArtifacts !== false) {
     fail('Private builds must not configure signed updater artifacts or a trust key.');
   }
-  if (automation.length) fail('Actions and Dependabot configuration must remain absent in permanent-private development.');
+  if (automation.length) fail('Unapproved automation is prohibited in private builds.');
   const permissions = ['clipboard-manager:allow-write-text', 'core:event:allow-listen', 'core:event:allow-unlisten'];
   if (capability.remote || JSON.stringify(capability.windows) !== JSON.stringify(['main'])
     || !Array.isArray(capability.permissions) || capability.permissions.length !== permissions.length
@@ -83,12 +84,20 @@ export function validatePrivateBuild(config) {
   return pkg.version;
 }
 
+// Review the workflow and update its digest together when CI changes.
+export function approvedCi(name, source) {
+  if (name !== 'ci.yml') return false;
+  return createHash('sha256').update(source.replaceAll('\r\n', '\n')).digest('hex')
+    === 'cbde035261b8b5bb2cece3aa6adf1a48ba860c744cdea37fa22e00689dd71497';
+}
+
 export function checkPrivateBuild(root) {
   const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
   const json = (name) => JSON.parse(read(name));
   const workflowRoot = path.join(root, '.github/workflows');
   const automation = fs.existsSync(workflowRoot)
-    ? fs.readdirSync(workflowRoot).filter((name) => /\.ya?ml$/i.test(name)) : [];
+    ? fs.readdirSync(workflowRoot).filter((name) => /\.ya?ml$/i.test(name))
+      .filter((name) => !approvedCi(name, read('.github/workflows/' + name))) : [];
   for (const name of ['.github/dependabot.yml', '.github/dependabot.yaml']) {
     if (fs.existsSync(path.join(root, name))) automation.push(name);
   }
@@ -104,5 +113,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const version = checkPrivateBuild(fileURLToPath(new URL('../../', import.meta.url)));
     console.log(`Private build configuration PASS for Planner Buckets ${version}. No release was created or signed.`);
-  } catch { console.error('Private build configuration FAIL. Review version identity, updater isolation, capabilities, CSP, and disabled automation.'); process.exitCode = 1; }
+  } catch { console.error('Private build configuration FAIL. Review version identity, updater isolation, capabilities, CSP, and approved CI digest.'); process.exitCode = 1; }
 }
