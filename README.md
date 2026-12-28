@@ -1,10 +1,10 @@
 # Planner Buckets
 
-**Application** Â· Source under review
+**Application** · Source under review
 
 Organize tasks across areas, projects, planners and buckets with desktop persistence.
 
-[Current scope](docs/STATUS.md) Â· [Security](SECURITY.md) Â· [Contributing](CONTRIBUTING.md)
+[Current scope](docs/STATUS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## Try a small example
 
