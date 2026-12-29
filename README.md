@@ -26,12 +26,14 @@ The private build guard accepts only the reviewed workflow. After reviewing a CI
 
 ## Check the source
 
-Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the available checks. Start in a clean checkout at the repository root.
+Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the full command list. Start in a clean checkout at the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run build
 ```
+
+After installation, use `npm run privacy:check`, `npm test` and the build command above for the checks available here. The wider `security:check` suite references absent privacy and workspace fixtures, which also affects `verify` and `verify:security`. Complete those checks separately before relying on a packaged desktop build.
 
 These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
