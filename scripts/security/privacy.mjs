@@ -88,9 +88,9 @@ export function assertSecretFreeEnvironment(environment) {
   }
 }
 
-function git(root, args, maxBuffer = MAX_FILE_BYTES) {
+function git(root, args, maxBuffer = MAX_FILE_BYTES, input) {
   return execFileSync('git', ['--no-replace-objects', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-C', root, ...args], {
-    maxBuffer, timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'],
+    input, maxBuffer, timeout: 30000, stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'],
   });
 }
 
@@ -154,16 +154,56 @@ export function scanRepository(directory) {
   };
   const labelFor = (name) => scanText(name).length || sensitiveFilename(name)
     ? '[redacted filename]' : name.replace(/[\x00-\x1f\x7f]/g, '?');
-  // Read immutable index blob IDs, not a working file or a Git smudge/textconv filter.
+  // Request immutable index IDs in bounded batches. Verify every header and
+  // separator so binary contents cannot shift the attribution of a finding.
+  const regular = [];
   for (const entry of entries) {
-    const label = `index/${labelFor(entry.name)}`;
-    if (entry.stage !== '0' || !['100644', '100755'].includes(entry.mode)) { failures.push(`${label}: unmerged or non-regular index entry`); continue; }
-    if (scanText(entry.name).length || sensitiveFilename(entry.name)) failures.push(`${label}: forbidden filename or artifact`);
-    const size = Number(git(root, ['cat-file', '-s', entry.oid], 1024).toString('utf8').trim());
-    if (!Number.isSafeInteger(size) || size < 0 || size > MAX_FILE_BYTES || size > MAX_TOTAL_BYTES - used) { failures.push(`${label}: exceeds scan budget`); continue; }
-    const bytes = git(root, ['cat-file', 'blob', entry.oid], Math.max(1, size));
-    if (bytes.length !== size) throw new Error('Index blob size mismatch.');
-    inspect(bytes, label); indexFiles += 1;
+    const label = 'index/' + labelFor(entry.name);
+    if (entry.stage !== '0' || !['100644', '100755'].includes(entry.mode)) {
+      failures.push(label + ': unmerged or non-regular index entry');
+      continue;
+    }
+    if (scanText(entry.name).length || sensitiveFilename(entry.name)) failures.push(label + ': forbidden filename or artifact');
+    regular.push({ oid: entry.oid, label });
+  }
+  const request = rows => rows.map(row => row.oid + '\n').join('');
+  if (regular.length) {
+    const headers = git(root, ['cat-file', '--batch-check'], regular.length * 100, request(regular)).toString('ascii').split('\n');
+    if (headers.pop() !== '' || headers.length !== regular.length) throw new Error('Invalid index inventory response.');
+    let batch = [];
+    let budget = 0;
+    const flush = () => {
+      if (!batch.length) return;
+      const bytes = git(root, ['cat-file', '--batch'], budget, request(batch));
+      let offset = 0;
+      for (const { header, size, label } of batch) {
+        const start = offset + header.length;
+        const end = start + size;
+        if (!bytes.subarray(offset, start).equals(header) || bytes[end] !== 10) throw new Error('Index blob framing mismatch.');
+        inspect(bytes.subarray(start, end), label);
+        indexFiles++;
+        offset = end + 1;
+      }
+      if (offset !== bytes.length) throw new Error('Unexpected index data.');
+      batch = [];
+      budget = 0;
+    };
+    let remaining = MAX_TOTAL_BYTES;
+    for (const [i, row] of regular.entries()) {
+      const match = /^([\da-f]+) blob (\d+)$/.exec(headers[i]);
+      if (!match || match[1] !== row.oid) throw new Error('Unexpected index object.');
+      const size = Number(match[2]);
+      if (!Number.isSafeInteger(size) || size > MAX_FILE_BYTES || size > remaining) {
+        failures.push(row.label + ': exceeds scan budget');
+        continue;
+      }
+      const header = Buffer.from(headers[i] + '\n');
+      if (budget + size + header.length + 1 > MAX_FILE_BYTES) flush();
+      batch.push({ ...row, header, size });
+      budget += header.length + size + 1;
+      remaining -= size;
+    }
+    flush();
   }
   for (const name of names) {
     const label = `worktree/${labelFor(name)}`;

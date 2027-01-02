@@ -88,7 +88,7 @@ export function validatePrivateBuild(config) {
 export function approvedCi(name, source) {
   if (name !== 'ci.yml') return false;
   return createHash('sha256').update(source.replaceAll('\r\n', '\n')).digest('hex')
-    === 'cbde035261b8b5bb2cece3aa6adf1a48ba860c744cdea37fa22e00689dd71497';
+    === '54db6b1309f61ba146bfbfc72585af46ab8f5a4300d6aece2d4ae7ea02da1f1b';
 }
 
 export function checkPrivateBuild(root) {

@@ -26,8 +26,4 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: python3 scripts/check-public-source.py
-      - run: node --test scripts/security/ci-policy.check.mjs
-      - run: npm run release:check
-      - run: npm run privacy:check
-      - run: npm test
-      - run: npm run build
+      - run: npm run verify:source
