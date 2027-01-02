@@ -100,3 +100,27 @@
 .app-bootstrap-error h1 {
   margin-top: 0;
 }
+
+.backup-settings {
+  display: grid;
+  gap: .6rem;
+  color: var(--text);
+  font-size: .86rem;
+  padding: .8rem;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+}
+.backup-settings summary { cursor: pointer; font-weight: 700; }
+.backup-settings fieldset, .backup-settings label {
+  display: grid;
+  min-width: 0;
+  gap: .5rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.backup-settings .backup-toggle { display: flex; align-items: center; }
+.backup-settings input[type="checkbox"] { width: 1rem; height: 1rem; min-height: 0; }
+.backup-settings input[type="password"], .backup-settings select { width: 100%; min-width: 0; }
+.backup-settings p { line-height: 1.5; margin: .5rem 0; }
+.backup-settings button { white-space: normal; }

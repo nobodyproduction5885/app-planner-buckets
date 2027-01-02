@@ -43,22 +43,24 @@ Object.defineProperty(globalThis, 'sessionStorage', {
     configurable: true,
 });
 
-Object.defineProperty(window, 'localStorage', {
-    value: memoryLocalStorage,
-    configurable: true,
-});
+if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'localStorage', {
+        value: memoryLocalStorage,
+        configurable: true,
+    });
 
-Object.defineProperty(window, 'sessionStorage', {
-    value: memorySessionStorage,
-    configurable: true,
-});
+    Object.defineProperty(window, 'sessionStorage', {
+        value: memorySessionStorage,
+        configurable: true,
+    });
 
-Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-    value: () => undefined,
-    writable: true,
-    configurable: true,
-});
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: () => undefined,
+        writable: true,
+        configurable: true,
+    });
 
-afterEach(() => {
-    cleanup();
-});
+    afterEach(() => {
+        cleanup();
+    });
+}
