@@ -48,6 +48,9 @@ const getAvailableRecoveryKey = (): string => {
 export const preserveMalformedV2ForRecovery = (raw: string): string => {
     const recoveryKey = getAvailableRecoveryKey();
     localStorage.setItem(recoveryKey, raw);
+    if (localStorage.getItem(recoveryKey) !== raw) {
+        throw new Error('Recovery copy could not be verified. Original planner retained.');
+    }
     return recoveryKey;
 };
 
@@ -133,34 +136,30 @@ export const loadPlannerDataV2FromLocalStorage = (
     let warning: string | null = null;
     const rawV2 = localStorage.getItem(PLANNER_STORAGE_KEY_V2);
 
-    if (rawV2) {
-        try {
-            const parsedV2 = parseStoredJson(rawV2);
-            if (isValidPlannerDataV2(parsedV2)) {
-                return { data: parsedV2 as PlannerDataV2, source: 'v2', warning: null };
-            }
-            const recoveryKey = preserveMalformedV2ForRecovery(rawV2);
-            warning = createInvalidStorageWarning('v2', recoveryKey);
-        } catch {
-            const recoveryKey = preserveMalformedV2ForRecovery(rawV2);
-            warning = createInvalidStorageWarning('v2', recoveryKey);
+    if (rawV2 !== null) {
+        let parsedV2: unknown;
+        try { parsedV2 = parseStoredJson(rawV2); } catch { /* Preserve the original below. */ }
+        if (isValidPlannerDataV2(parsedV2)) {
+            return { data: parsedV2 as PlannerDataV2, source: 'v2', warning: null };
         }
+        // Storage errors must stop startup before the initial autosave.
+        const recoveryKey = preserveMalformedV2ForRecovery(rawV2);
+        warning = createInvalidStorageWarning('v2', recoveryKey);
     }
 
     const rawV1 = localStorage.getItem(PLANNER_STORAGE_KEY_V1);
-    if (rawV1) {
-        try {
-            const parsedV1 = parseStoredJson(rawV1);
-            if (isValidPlannerDataV1(parsedV1)) {
-                const migrated = migrateV1toV2(parsedV1);
-                validatePlannerDataV2Integrity(migrated);
-                savePlannerDataV2ToLocalStorage(migrated);
-                return { data: migrated, source: 'migrated-v1', warning };
-            }
-            warning = warning ?? createInvalidStorageWarning('v1');
-        } catch {
-            warning = warning ?? createInvalidStorageWarning('v1');
+    if (rawV1 !== null) {
+        let parsedV1: unknown;
+        try { parsedV1 = parseStoredJson(rawV1); } catch { /* Leave the v1 key intact. */ }
+        if (isValidPlannerDataV1(parsedV1)) {
+            // A valid legacy plan must never fall through to an empty board
+            // because migration, validation or the storage write failed.
+            const migrated = migrateV1toV2(parsedV1);
+            validatePlannerDataV2Integrity(migrated);
+            savePlannerDataV2ToLocalStorage(migrated);
+            return { data: migrated, source: 'migrated-v1', warning };
         }
+        warning = warning ?? createInvalidStorageWarning('v1');
     }
 
     const data = createRuntimeInitialPlannerDataV2(createTimestamp);
