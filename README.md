@@ -26,16 +26,21 @@ The private build guard accepts only the reviewed workflow. After reviewing a CI
 
 ## Check the source
 
-Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the full command list. Start in a clean checkout at the repository root.
+Use Node.js 24.x (CI, recommended 24.18) or 22.x from 22.13, npm, Git and Python 3.10+. From a fresh Git checkout run
 
 ```sh
-npm ci --ignore-scripts
-npm run build
+npm ci --ignore-scripts --no-audit --no-fund
+python scripts/check-public-source.py
+npm run verify:source
 ```
 
-After installation, use `npm run privacy:check`, `npm test` and the build command above for the checks available here. The wider `security:check` suite references absent privacy and workspace fixtures, which also affects `verify` and `verify:security`. Complete those checks separately before relying on a packaged desktop build.
+The public suite runs environment, privacy, dependency pin, runtime network, packaging policy and workflow checks, application tests, TypeScript compilation and production asset verification. The network check examines source code. Binary privacy tests use synthetic samples. Neither check inspects an installed application. On Windows, `scripts/verify.ps1` reinstalls locked dependencies and runs `verify:source`. Run the Python check separately.
 
-These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
+## Additional desktop requirements
+
+`security:check`, `verify` and `verify:security` retain the additional acceptance requirements. They intentionally fail without the separate native profile, browser, native inspection, workspace and installed lifecycle inputs under `scripts/acceptance`. The two `acceptance:workspace:*` commands also require those runners. Never substitute a public source pass for these results.
+
+The audit step also needs a complete Git history, Git object checks, npm and Rust advisory data, cargo-audit and Gitleaks. See [validation boundaries](docs/STATUS.md) before evaluating a private desktop build.
 
 ## License
 

@@ -18,7 +18,7 @@
     "verify:production-assets": "node scripts/security/production-assets.mjs",
     "security:environment": "node scripts/security/privacy.mjs --environment",
     "privacy:check": "node scripts/security/privacy.mjs",
-    "security:check": "npm run security:environment && node --test scripts/security/privacy.check.mjs scripts/security/privacy.repository.check.mjs scripts/security/private-policy.check.mjs scripts/security/runtime-network.check.mjs scripts/security/audit-dependencies.check.mjs scripts/security/package-privacy.check.mjs scripts/security/production-assets.check.mjs scripts/acceptance/native-profile.check.mjs scripts/acceptance/workspace-browser.check.mjs scripts/acceptance/workspace-native-inspect.check.mjs scripts/acceptance/workspace-native.check.mjs && npm run privacy:check && npm run release:check",
+    "security:check": "npm run security:source && node --test scripts/security/installed-policy.check.mjs scripts/acceptance/native-profile.check.mjs scripts/acceptance/workspace-browser.check.mjs scripts/acceptance/workspace-native-inspect.check.mjs scripts/acceptance/workspace-native.check.mjs",
     "verify:security": "npm run security:check && node scripts/security/audit-dependencies.mjs",
     "test": "npm run security:environment && vitest run",
     "test:watch": "npm run security:environment && vitest",
@@ -26,7 +26,9 @@
     "package:privacy": "node scripts/security/package-privacy.mjs",
     "devtools:react": "npm run security:environment && npx --yes react-devtools@8.0.0",
     "acceptance:workspace:browser": "node scripts/acceptance/workspace-browser.mjs",
-    "acceptance:workspace:native-inspect": "node scripts/acceptance/workspace-native-inspect.mjs"
+    "acceptance:workspace:native-inspect": "node scripts/acceptance/workspace-native-inspect.mjs",
+    "security:source": "npm run security:environment && node --test scripts/security/privacy.check.mjs scripts/security/privacy.repository.check.mjs scripts/security/private-policy.check.mjs scripts/security/runtime-network.check.mjs scripts/security/audit-dependencies.check.mjs scripts/security/package-privacy.check.mjs scripts/security/production-assets.check.mjs scripts/security/ci-policy.check.mjs scripts/security/lockfiles.check.mjs && npm run privacy:check && npm run release:check",
+    "verify:source": "npm run security:source && npm test && npm run build"
   },
   "dependencies": {
     "@tauri-apps/api": "2.11.1",

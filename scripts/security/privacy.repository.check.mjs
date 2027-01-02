@@ -123,3 +123,17 @@ test('source outside a Git repository cannot produce a clean result', (t) => {
   const f = fixture(t);
   assert.throws(() => scanRepository(f.parent));
 });
+
+test('batch reads preserve finding ownership across binary, empty and repeated blobs', (t) => {
+  const f = fixture(t);
+  f.write('a.txt', Buffer.from([0, 10, 0, 10]));
+  f.write('b.txt', '');
+  f.write('c.txt', syntheticToken);
+  f.write('d.txt', syntheticToken);
+  f.git('add', '.');
+  f.write('c.txt', 'clean');
+  f.write('d.txt', 'clean');
+  const result = scanRepository(f.root);
+  assert.equal(result.indexFiles, 4);
+  assert.deepEqual(result.failures, ['index/c.txt:1: github-token', 'index/d.txt:1: github-token']);
+});
