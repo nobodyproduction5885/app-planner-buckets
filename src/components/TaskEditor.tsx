@@ -1,9 +1,10 @@
+import { planningDraft, planningValues, TaskPlanningFields, type TaskPlanning } from './TaskPlanningFields';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Bucket, PlannerTask, TaskDraft } from '../types';
 
 interface TaskEditorProps {
   buckets: Bucket[];
-  task: PlannerTask | null;
+  task: (PlannerTask & Partial<TaskPlanning>) | null;
   defaultBucketId: string | null;
   onSave: (draft: TaskDraft) => void;
   onClose: () => void;
@@ -16,11 +17,13 @@ export function TaskEditor({
   onSave,
   onClose,
 }: TaskEditorProps) {
+  const [planning, setPlanning] = useState(() => planningDraft(task));
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [bucketId, setBucketId] = useState<string | null>(defaultBucketId);
 
   useEffect(() => {
+    setPlanning(planningDraft(task));
     setTitle(task?.title ?? '');
     setDescription(task?.description ?? '');
     setBucketId(task?.bucketId ?? defaultBucketId);
@@ -29,13 +32,13 @@ export function TaskEditor({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim()) return;
-    onSave({ title, description, bucketId });
+    onSave({ title, description, bucketId, ...planningValues(planning) });
   };
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
-        className="modal"
+        className="modal task-editor-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-editor-title"
@@ -85,6 +88,8 @@ export function TaskEditor({
               ))}
             </select>
           </label>
+
+          <TaskPlanningFields value={planning} onChange={setPlanning} />
 
           <div className="modal-actions">
             <button type="button" className="secondary-button" onClick={onClose}>

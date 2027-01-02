@@ -1,7 +1,7 @@
 import type { TaskDraft } from '../types';
 import type { QuickAddAddition } from '../services/quickAdd';
 import type { BucketTemplate, BucketTemplateDefinition, BucketV2, PlannerDataV2, PlannerTaskV2, Project } from '../types/v2';
-import { validatePlannerDataV2Integrity } from '../types/validators';
+import { isValidTaskV2, validatePlannerDataV2Integrity } from '../types/validators';
 
 export type PlannerActionV2 =
   | { type: 'APPLY_QUICK_ADD'; addition: QuickAddAddition }
@@ -682,20 +682,16 @@ export const plannerReducerV2 = (
       const task = state.tasks.find((item) => item.id === action.taskId && item.projectId === action.projectId);
       const description = action.draft.description.trim();
       if (!task) return state;
-      if (task.title === title && task.description === description && task.bucketId === action.draft.bucketId) return state;
+      const priority = action.draft.priority === undefined ? task.priority : action.draft.priority;
+      const resourceTags = action.draft.resourceTags === undefined ? task.resourceTags : action.draft.resourceTags;
+      const next = { ...task, title, description, bucketId: action.draft.bucketId, priority, resourceTags, updatedAt: action.updatedAt };
+      if (!isValidTaskV2(next)) return state;
+      if (task.title === title && task.description === description && task.bucketId === next.bucketId
+        && task.priority === priority && task.resourceTags.length === resourceTags.length
+        && task.resourceTags.every((tag, i) => tag === resourceTags[i])) return state;
       return {
         ...state,
-        tasks: state.tasks.map((task) => (
-          task.id === action.taskId && task.projectId === action.projectId
-            ? {
-              ...task,
-              title,
-              description,
-              bucketId: action.draft.bucketId,
-              updatedAt: action.updatedAt,
-            }
-            : task
-        )),
+        tasks: state.tasks.map(item => item === task ? { ...next, resourceTags: [...resourceTags] } : item),
       };
     }
 

@@ -26,6 +26,8 @@ export interface PlannerData {
 }
 
 export interface TaskDraft {
+  priority?: import('./types/v2').Priority;
+  resourceTags?: import('./types/v2').ResourceTag[];
   title: string;
   description: string;
   bucketId: string | null;

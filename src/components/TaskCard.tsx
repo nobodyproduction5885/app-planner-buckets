@@ -1,10 +1,11 @@
+import { priorityNames, type TaskPlanning } from './TaskPlanningFields';
 import type { DragEvent } from 'react';
 import type { PlannerTask } from '../types';
 import { TaskSelectionCheckbox } from './SelectionControls';
 import { TaskWorkspaceLinks } from '../workspace/TaskWorkspaceLinks';
 
 interface TaskCardProps {
-  task: PlannerTask;
+  task: PlannerTask & Partial<TaskPlanning>;
   onEdit: () => void;
   onDelete: () => void;
   onToggle: () => void;
@@ -47,6 +48,10 @@ export function TaskCard({ task, onEdit, onDelete, onToggle, onTogglePin, onMove
       </label>
       <button type="button" className="task-title" onClick={onEdit}>{task.title}</button>
     </div>
+    {Boolean(task.priority || task.resourceTags?.length) && <div className="task-planning-tags task-meta">
+      {task.priority ? <strong>{priorityNames[task.priority]} priority</strong> : null}
+      {task.resourceTags?.map(tag => <span key={tag}>#{tag}</span>)}
+    </div>}
     {task.description ? <p>{task.description}</p> : null}
     {bucketName ? <p className="task-meta">Bucket: {bucketName}</p> : null}
     <div className="task-card-actions">

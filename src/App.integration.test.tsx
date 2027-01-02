@@ -1046,6 +1046,27 @@ describe('App integration', () => {
         );
     });
 
+    it('edits planning fields, searches by tag and preserves metadata on local paste', async () => {
+        render(<App />);
+        fireEvent.click(screen.getByRole('button', { name: 'Write launch summary' }));
+        const dialog = within(screen.getByRole('dialog', { name: 'Edit task' }));
+        fireEvent.change(dialog.getByLabelText('Priority'), { target: { value: '3' } });
+        fireEvent.change(dialog.getByLabelText('Resource tag'), { target: { value: '  Field Review  ' } });
+        fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }));
+        expect(screen.getByText('High priority')).toBeInTheDocument();
+        const search = screen.getByLabelText('Search tasks');
+        fireEvent.change(search, { target: { value: 'unrelated' } });
+        expect(screen.queryByText('Write launch summary')).not.toBeInTheDocument();
+        fireEvent.change(search, { target: { value: 'FIELD review' } });
+        expect(screen.getByText('Write launch summary')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Copy To Do as JSON' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Paste tasks into Unassigned' }));
+        await waitFor(() => expect(readRuntimePlannerData().tasks).toHaveLength(2));
+        for (const task of readRuntimePlannerData().tasks) {
+            expect(task).toMatchObject({ priority: 3, resourceTags: ['field review'] });
+        }
+    });
+
     it('pastes copied tasks into another bucket', async () => {
         render(<App />);
 

@@ -1,3 +1,4 @@
+import { planningDraft, planningValues, TaskPlanningFields } from '../components/TaskPlanningFields';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { PlannerTaskV2 } from '../types/v2';
 import type { WorkspaceTargetKind } from '../types/workspace';
@@ -17,6 +18,7 @@ const leaveLabels: Record<LeaveAction, string> = {
 function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: PlannerTaskV2 | undefined; onClose: () => void }) {
   const view = useWorkspaceView();
   const [baseline, setBaseline] = useState<WorkspaceTaskEditVersion | null>(() => task ? taskEditVersion(task) : null);
+  const [planning, setPlanning] = useState(() => planningDraft(task));
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [bucketId, setBucketId] = useState(task?.bucketId ?? '');
@@ -30,7 +32,7 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
   const [message, setMessage] = useState<string | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
   const data = view?.history?.data;
-  const draftVersion = baseline ? { projectId: baseline.projectId, title: title.trim(), description: description.trim(), bucketId: bucketId || null } : null;
+  const draftVersion = baseline ? { ...planningValues(planning), projectId: baseline.projectId, title: title.trim(), description: description.trim(), bucketId: bucketId || null } : null;
   const dirty = Boolean(baseline && draftVersion && !sameTaskEditVersion(baseline, draftVersion));
   const ownCommitVisible = Boolean(submitted && task && sameTaskEditVersion(task, submitted));
   const stale = Boolean(task && baseline && !sameTaskEditVersion(task, baseline) && !ownCommitVisible);
@@ -59,16 +61,16 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
   useLayoutEffect(() => { if (pendingLeave) continueButton.current?.focus(); }, [pendingLeave]);
   useEffect(() => {
     if (submitted && task && sameTaskEditVersion(task, submitted)) {
-      setBaseline(taskEditVersion(task)); setSubmitted(null);
+      setBaseline(taskEditVersion(task)); setPlanning(planningDraft(task)); setSubmitted(null);
       setMessage('Task updated in the planner. Save status above reports whether it is stored.');
     } else if (!dirty && !submitted && task && baseline && !sameTaskEditVersion(task, baseline)) {
-      setBaseline(taskEditVersion(task)); setTitle(task.title); setDescription(task.description); setBucketId(task.bucketId ?? '');
+      setBaseline(taskEditVersion(task)); setPlanning(planningDraft(task)); setTitle(task.title); setDescription(task.description); setBucketId(task.bucketId ?? '');
     }
   }, [task, submitted, dirty, baseline]);
 
   const reload = () => {
     if (!task) return;
-    setBaseline(taskEditVersion(task)); setTitle(task.title); setDescription(task.description); setBucketId(task.bucketId ?? '');
+    setBaseline(taskEditVersion(task)); setPlanning(planningDraft(task)); setTitle(task.title); setDescription(task.description); setBucketId(task.bucketId ?? '');
     setSubmitted(null); setMessage(null);
   };
   const performLeave = (action: LeaveAction) => {
@@ -84,7 +86,8 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
     if (!view || view.blocked || !task || !baseline || !draftVersion || stale || !dirty || !bucketValid || !title.trim()) return;
     setSubmitted(draftVersion); setMessage('Task update submitted; awaiting the canonical snapshot.');
     view.dispatch({ type: 'WORKSPACE_EDIT_TASK', taskId, expected: baseline,
-      draft: { title: draftVersion.title, description: draftVersion.description, bucketId: draftVersion.bucketId },
+      draft: { priority: draftVersion.priority, resourceTags: draftVersion.resourceTags,
+        title: draftVersion.title, description: draftVersion.description, bucketId: draftVersion.bucketId },
       updatedAt: new Date().toISOString() });
   };
 
@@ -117,6 +120,7 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
         <legend>Canonical task</legend>
         <label>Task title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required /></label>
         <label>Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
+        <TaskPlanningFields value={planning} onChange={setPlanning} />
         <label>Owner bucket<select value={bucketId} onChange={(event) => setBucketId(event.target.value)}>
           <option value="">Unassigned</option>
           {!bucketValid && bucketId ? <option value={bucketId} disabled>Previously selected bucket is unavailable</option> : null}
