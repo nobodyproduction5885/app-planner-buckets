@@ -24,6 +24,16 @@ The desktop app stores the live planner and recovery files in its local applicat
 
 For local development, review the tracked hooks and run `npm run privacy:enable` once per clone before committing. It refuses to replace existing hooks. The pre-commit check scans staged blobs and the worktree for known filenames and recognizable JSON, including renamed plans. Hooks can be bypassed and cannot identify every format. Never add private files or paste them into issues, logs or tests. CI happens after upload.
 
+## Optional desktop backup copies
+
+In Data, expand Backup settings. Local only is the default. To enable extra copies, select a custom folder or the OneDrive option, then choose an existing private folder in the native picker. The OneDrive option is a reminder to pick a locally synchronized folder. Planner does not sign in to OneDrive, discover accounts or check cloud synchronization. Confirm sync independently before relying on a second device.
+
+The app writes a full copy immediately and on the first changed save of each new local day while unlocked. Use Back up now for more recent changes. Allow the copy to finish before closing. Copies are separate files and are never automatically pruned. Keep the small marker file in the selected folder. If the folder disappears or the marker is missing, local saves continue. Choose local only to stop extra copies, then select another folder if necessary. Old copies stay where you put them.
+
+Encryption is selected initially for extra copies. Store the passphrase separately and unlock after restarting. A forgotten passphrase cannot be recovered. The working planner, local automatic recovery files and normal JSON exports are still plain text. Only encrypted extra copies use the portable version 1 envelope with PBKDF2-SHA-256 (600,000 iterations, 16-byte random salt per setup) and AES-256-GCM (fresh 12-byte IV per file). Encrypted JSON including base64 must fit the 64 MiB import limit.
+
+Use Data, Advanced options, Restore from JSON backup to open a copy. For encrypted files enter the passphrase, review the preview and confirm only if you intend to replace the active planner. Practice recovery with a fictional workspace before using important data. A restored workspace does not change the backup destination or copy settings.
+
 ## Continuous integration
 
 Pull requests and pushes to main check the source inventory, CI policy, private build configuration, privacy patterns, application tests and production assets. CI runs without signing, publishing or installing the desktop app. Full installed-lifecycle checks require separate Windows acceptance scripts outside this source snapshot.

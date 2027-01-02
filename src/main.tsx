@@ -1,3 +1,4 @@
+import { extraBackup } from './services/extraBackup';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -20,6 +21,10 @@ const startPlanner = async (): Promise<void> => {
     const runtime = await bootstrapPlannerStorageRuntime();
     if (runtime.adapter.mode === 'desktop-file') await installDesktopCloseGuard(runtime.adapter);
     registerPlannerStorageRuntimeBridge(runtime.adapter, runtime.data, runtime.warning);
+    const session = runtime.adapter.getNativeSession();
+    if (session && runtime.adapter.getStatus().writable) {
+      void extraBackup.start(session, JSON.stringify(runtime.data));
+    }
     root.render(<StrictMode><WorkspaceRoot><App /></WorkspaceRoot></StrictMode>);
   } catch (error) {
     root.render(

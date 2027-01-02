@@ -1,3 +1,4 @@
+import { extraBackup } from '../services/extraBackup';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { captureValidatedJson, type JsonSnapshot } from '../services/plannerSnapshot';
 import { createRuntimeInitialPlannerDataV2, loadPlannerDataV2FromLocalStorage, savePlannerDataV2ToLocalStorage, PLANNER_STORAGE_KEY_V1, PLANNER_STORAGE_KEY_V2, type PlannerDataV2LoadResult } from '../services/plannerPersistence';
@@ -191,6 +192,7 @@ export class DesktopPlannerStorageAdapter extends ObservableStorage implements P
     return this.enqueue(async () => {
       try {
         const result = await this.write(snapshot.serialized);
+        if (!result.noOp) extraBackup.saved(this.session, snapshot.serialized);
         await this.retireRecovery(captured);
         if (!result.noOp) await this.prune(captured);
         if (this.unsaved === captured) {
@@ -258,6 +260,7 @@ export class DesktopPlannerStorageAdapter extends ObservableStorage implements P
         this.recovery = keepUndo ? prepared.snapshot : null;
         this.unsaved = null;
         this.update({ phase: 'saved', lastSavedAt: createdAt, error: null, ...(typeof result.warning === 'string' ? { warning: result.warning } : {}) });
+        extraBackup.saved(this.session, afterSnapshot.serialized);
         await this.prune(after);
         return true;
       } catch (error) { this.update({ phase: 'error', error: messageOf(error) }); throw error; }

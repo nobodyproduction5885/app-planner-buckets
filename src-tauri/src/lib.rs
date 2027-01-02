@@ -30,6 +30,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             desktop_export_json,
+            desktop_storage::extra_backup::backup_settings,
+            desktop_storage::extra_backup::backup_choose,
+            desktop_storage::extra_backup::backup_disable,
+            desktop_storage::extra_backup::backup_write,
             desktop_storage_bootstrap,
             desktop_storage_save,
             desktop_storage_recover,

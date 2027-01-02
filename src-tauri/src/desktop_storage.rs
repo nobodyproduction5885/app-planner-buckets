@@ -1,3 +1,4 @@
+pub(crate) mod extra_backup;
 use crate::storage_input::{
     backup_name, read_bytes, read_optional, read_text, require_private_directory, validate_directory, validate_size,
     ReadBudget, MAX_BACKUP_CANDIDATES, MAX_BACKUP_SCAN_BYTES, MAX_STORAGE_FILE_BYTES,

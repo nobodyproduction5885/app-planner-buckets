@@ -1,3 +1,4 @@
+import { BackupSettings } from './BackupSettings';
 import { DesktopUpdateCard } from './DesktopUpdateCard';
 import { StorageStatusCard } from './StorageStatusCard';
 import type { ChangeEvent, RefObject } from 'react';
@@ -122,6 +123,7 @@ export function DataPanel({
                 file access. Save them outside all Git repositories, including private ones.
             </p>
             <StorageStatusCard />
+            <BackupSettings />
             <DesktopUpdateCard />
             <div className="data-action-row">
                 <button type="button" className="secondary-button" onClick={onExportData} disabled={isExportPending}>

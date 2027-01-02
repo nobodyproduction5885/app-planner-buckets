@@ -1,3 +1,5 @@
+import { UnlockRestore } from './components/sidepanel/BackupSettings';
+import { isEnvelope, type Envelope } from './services/backupEncryption';
 import { Fragment, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent as ReactDragEvent, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { BucketColumn } from './components/BucketColumn';
@@ -434,6 +436,7 @@ export default function App() {
   const restoreUndoCloseTimeoutRef = useRef<number | null>(null);
   const pasteUndoTimeoutRef = useRef<number | null>(null);
   const restoreFileReadSequenceRef = useRef(0);
+  const [lockedRestore, setLockedRestore] = useState<{ value: Envelope; sequence: number } | null>(null);
   const projectImportFileReadSequenceRef = useRef(0);
   const previousActiveProjectIdRef = useRef(initialProjectId);
   const bucketHighlightTimeoutRef = useRef<number | null>(null);
@@ -1477,6 +1480,7 @@ export default function App() {
 
   const restoreDataFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const readSequence = ++restoreFileReadSequenceRef.current;
+    setLockedRestore(null);
     projectImportFileReadSequenceRef.current += 1;
     setPendingRestoreData(null);
     setPendingProjectImport(null);
@@ -1490,10 +1494,18 @@ export default function App() {
       return;
     }
 
+    if (isEnvelope(fileResult.value)) {
+      setLockedRestore({ value: fileResult.value, sequence: readSequence });
+      return;
+    }
+    previewRestore(fileResult.value);
+  };
+
+  const previewRestore = (value: unknown) => {
     if (
-      isValidPlannerScopedExchangeEnvelope(fileResult.value)
-      || isValidProjectExchangeEnvelope(fileResult.value)
-      || isProjectExchangeEnvelopeCandidate(fileResult.value)
+      isValidPlannerScopedExchangeEnvelope(value)
+      || isValidProjectExchangeEnvelope(value)
+      || isProjectExchangeEnvelopeCandidate(value)
     ) {
       setPendingRestoreData(null);
       setDataActionMessage(
@@ -1503,7 +1515,7 @@ export default function App() {
     }
 
     try {
-      const result = coercePlannerDataToV2(fileResult.value);
+      const result = coercePlannerDataToV2(value);
       setPendingProjectImport(null);
       setSelectedProjectImportSourceId('');
       setProjectImportDestinationKind(null);
@@ -1575,6 +1587,7 @@ export default function App() {
   const importProjectFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const readSequence = ++projectImportFileReadSequenceRef.current;
     restoreFileReadSequenceRef.current += 1;
+    setLockedRestore(null);
     setPendingProjectImport(null);
     setSelectedProjectImportSourceId('');
     setProjectImportDestinationKind(null);
@@ -2943,6 +2956,13 @@ export default function App() {
         </div>
       )}
     </main>
+    {lockedRestore && <UnlockRestore key={lockedRestore.sequence} value={lockedRestore.value}
+      onClose={() => { restoreFileReadSequenceRef.current += 1; setLockedRestore(null); }}
+      onReady={value => {
+        if (restoreFileReadSequenceRef.current !== lockedRestore.sequence) return;
+        setLockedRestore(null);
+        previewRestore(value);
+      }} />}
     {desktopRestorePhase ? (
       <div className="modal-backdrop" role="presentation">
         <section className="modal modal-compact" role="dialog" aria-modal="true" aria-label="Durable restore">
