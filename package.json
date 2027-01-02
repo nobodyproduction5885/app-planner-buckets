@@ -32,8 +32,8 @@
     "verify:source": "npm run security:source && npm test && npm run build"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.11.1",
-    "@tauri-apps/plugin-clipboard-manager": "2.3.2",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-clipboard-manager": "2.5.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
