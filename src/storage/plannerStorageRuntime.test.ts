@@ -39,6 +39,29 @@ const recoveryFor = (before: PlannerDataV2, after: PlannerDataV2): string => {
 
 beforeEach(() => { resetPlannerStorageRuntimeBridgeForTests(); localStorage.clear(); });
 describe('canonical desktop bootstrap', () => {
+  it.each(['{}', '{"recovered":false}', '{"recovered":"true"}', 'null', 'invalid'])(
+    'does not mark migration complete on a missing or invalid recovery receipt %s', async receipt => {
+      const api = fake({
+        desktop_storage_bootstrap: () => bootstrap({ migrationComplete: false, primary: null }),
+        desktop_storage_recover: () => receipt,
+      });
+      await expect(bootstrapDesktopPlannerStorage(api.invoke, () => ({ data: planner('Legacy'), source: 'v2', warning: null }))).rejects.toThrow();
+      expect(api.calls.map(c => c.command)).toEqual([
+        'desktop_storage_bootstrap', 'desktop_storage_create_operation_snapshot', 'desktop_storage_recover',
+      ]);
+    },
+  );
+
+  it('uses a single instant and stops before startup if backup recovery is unconfirmed', async () => {
+    const api = fake({
+      desktop_storage_bootstrap: () => bootstrap({ primary: null, backups: [candidate(planner('Old'), 'routine')] }),
+      desktop_storage_recover: () => '{"recovered":false}',
+    });
+    const clock = vi.fn(() => '2026-12-31T23:59:59.999Z');
+    await expect(bootstrapDesktopPlannerStorage(api.invoke, vi.fn(), clock)).rejects.toThrow('did not confirm recovery');
+    expect(clock).toHaveBeenCalledTimes(1);
+    expect(api.calls.map(c => c.command)).toEqual(['desktop_storage_bootstrap', 'desktop_storage_recover']);
+  });
   it('loads a valid primary with exactly one session handshake and no legacy reads', async () => {
     const api = fake(); const legacy = vi.fn(() => ({ data: planner('Legacy'), source: 'v2' as const, warning: null }));
     const runtime = await bootstrapDesktopPlannerStorage(api.invoke, legacy);

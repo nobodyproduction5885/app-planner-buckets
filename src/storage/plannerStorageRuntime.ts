@@ -285,6 +285,12 @@ export const bootstrapDesktopPlannerStorage = async (invokeCommand: TauriInvoke 
   const value = parseObject(await invokeCommand<string>('desktop_storage_bootstrap'));
   if (typeof value.writable !== 'boolean' || typeof value.dataPath !== 'string' || typeof value.backupPath !== 'string' || typeof value.migrationComplete !== 'boolean' || !Number.isSafeInteger(value.session) || Number(value.session) < 1 || !Array.isArray(value.backups)) throw new Error('Incomplete desktop storage bootstrap response.');
   const bootstrap: DesktopBootstrapPayload = { writable: value.writable, dataPath: value.dataPath, backupPath: value.backupPath, migrationComplete: value.migrationComplete, session: Number(value.session), primary: parseCandidate(value.primary), backups: value.backups.map(parseCandidate).filter((item): item is DesktopCandidate => Boolean(item)), warning: typeof value.warning === 'string' ? value.warning : null };
+  const recover = async (serialized: string, timestamp: string) => {
+    const receipt = parseObject(await invokeCommand<string>('desktop_storage_recover', {
+      serialized, timestamp, localDay: localDay(new Date(timestamp)), session: bootstrap.session,
+    }));
+    if (receipt.recovered !== true) throw new Error('Desktop storage did not confirm recovery.');
+  };
   let data = candidateData(bootstrap.primary);
   let source: PlannerStorageLoadSource = 'desktop-primary';
   let warning = bootstrap.warning;
@@ -294,7 +300,7 @@ export const bootstrapDesktopPlannerStorage = async (invokeCommand: TauriInvoke 
     if (backup) {
       data = candidateData(backup)!; source = 'desktop-backup';
       warning = [warning, `Recovery selected the newest valid backup (${backup.kind}).`].filter(Boolean).join(' ');
-      if (bootstrap.writable) await invokeCommand('desktop_storage_recover', { serialized: JSON.stringify(data), localDay: localDay(new Date(createTimestamp())), timestamp: createTimestamp(), session: bootstrap.session });
+      if (bootstrap.writable) await recover(JSON.stringify(data), createTimestamp());
       else warning += ' This read-only instance could not repair the primary file.';
     } else {
       // A missing primary after migration or any invalid durable evidence is recovery,
@@ -308,7 +314,7 @@ export const bootstrapDesktopPlannerStorage = async (invokeCommand: TauriInvoke 
       if (bootstrap.writable) {
         const timestamp = createTimestamp();
         if (legacy.source !== 'new') await invokeCommand('desktop_storage_create_operation_snapshot', { serialized: JSON.stringify(data), reason: 'migration', timestamp, session: bootstrap.session });
-        await invokeCommand('desktop_storage_recover', { serialized: JSON.stringify(data), localDay: localDay(new Date(timestamp)), timestamp, session: bootstrap.session });
+        await recover(JSON.stringify(data), timestamp);
         if (legacy.source !== 'new') warning = [warning, 'Legacy WebView data was migrated; the legacy browser copy was preserved.'].filter(Boolean).join(' ');
       } else warning = [warning, 'No durable primary exists yet; this instance is read-only and cannot persist changes.'].filter(Boolean).join(' ');
     }
