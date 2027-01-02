@@ -1,5 +1,5 @@
 use crate::storage_input::{
-    backup_name, read_bytes, read_optional, read_text, validate_directory, validate_size,
+    backup_name, read_bytes, read_optional, read_text, require_private_directory, validate_directory, validate_size,
     ReadBudget, MAX_BACKUP_CANDIDATES, MAX_BACKUP_SCAN_BYTES, MAX_STORAGE_FILE_BYTES,
 };
 use serde_json::{json, Value};
@@ -57,9 +57,13 @@ impl DesktopStoragePaths {
             .data_dir
             .parent()
             .ok_or("Planner storage root is missing.")?;
+        require_private_directory(root.parent().ok_or("Storage parent is missing.")?)?;
         ensure_managed_directory(root, "planner storage root")?;
+        require_private_directory(root)?;
         ensure_managed_directory(&self.data_dir, "planner data directory")?;
-        ensure_managed_directory(&self.backup_dir, "planner backup directory")
+        ensure_managed_directory(&self.backup_dir, "planner backup directory")?;
+        require_private_directory(&self.data_dir)?;
+        require_private_directory(&self.backup_dir)
     }
 }
 struct WriterGuard {
@@ -166,6 +170,7 @@ impl DesktopStorageState {
         }
         let runtime = self.lock_runtime()?;
         runtime.verify_session(session)?;
+        self.paths.ensure_directories()?;
         Ok(runtime)
     }
     pub fn close_requires_flush(&self) -> bool {
@@ -272,7 +277,7 @@ fn write_new_synced(path: &Path, bytes: &[u8]) -> Result<(), String> {
         .write(true)
         .create_new(true)
         .open(path)
-        .map_err(|e| format!("Could not create {}: {e}", path.display()))?;
+        .map_err(|e| format!("Could not create the storage file: {e}"))?;
     file.write_all(bytes)
         .map_err(|e| format!("Could not write recovery data: {e}"))?;
     file.flush()
@@ -284,7 +289,7 @@ fn remove_if_exists(path: &Path) -> Result<(), String> {
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("Could not remove {}: {e}", path.display())),
+        Err(e) => Err(format!("Could not remove the storage file: {e}")),
     }
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -780,6 +785,18 @@ mod tests {
     fn planner(label: &str) -> String {
         json!({ "version": 2, "projects": [{"id": label, "name": label, "description":"", "priority":0, "pinned":false, "createdAt":"2026-08-28T00:00:00Z", "updatedAt":"2026-08-28T00:00:00Z"}], "buckets":[], "tasks":[], "templates":[], "templateDefinitions":[] }).to_string()
     }
+    #[test]
+    fn new_git_boundary_stops_storage_without_replacing_the_previous_save() {
+        let root = TestRoot::new();
+        let paths = root.paths();
+        let original = planner("original");
+        write_primary(&paths, &original, "2026-08-28", true).unwrap();
+        fs::write(root.0.join(".git"), b"gitdir: synthetic").unwrap();
+        assert!(write_primary(&paths, &planner("change"), "2026-08-29", true).is_err());
+        assert_eq!(read_text(&paths.primary).unwrap(), original);
+        assert_eq!(fs::read_dir(&paths.backup_dir).unwrap().count(), 0);
+    }
+
     #[test]
     fn directory_preflight_rejects_invalid_root_before_creating_children() {
         let parent = TestRoot::new();

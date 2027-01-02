@@ -137,3 +137,31 @@ test('batch reads preserve finding ownership across binary, empty and repeated b
   assert.equal(result.indexFiles, 4);
   assert.deepEqual(result.failures, ['index/c.txt:1: github-token', 'index/d.txt:1: github-token']);
 });
+
+test('a renamed staged plan blocks commit without disclosing its path or contents', t => {
+  const f = fixture(t);
+  f.write('synthetic-title.txt', JSON.stringify({ version: 2, buckets: [], tasks: [{ title: 'fictional' }] }));
+  f.git('add', 'synthetic-title.txt');
+  f.write('synthetic-title.txt', 'clean');
+  assert.deepEqual(scanRepository(f.root).failures, ['index/[redacted filename]: planner-data']);
+});
+
+test('the optional pre-commit hook rejects a renamed backup before Git can commit it', { skip: process.platform === 'win32' }, t => {
+  const f = fixture(t);
+  mkdirSync(path.join(f.root, '.githooks'));
+  mkdirSync(path.join(f.root, 'scripts/security'), { recursive: true });
+  for (const name of ['.githooks/pre-commit', 'scripts/security/privacy.mjs', 'scripts/security/enable-privacy-hook.mjs']) {
+    writeFileSync(path.join(f.root, name), readFileSync(new URL('../../' + name, import.meta.url)), { mode: 0o755 });
+  }
+  const run = () => execFileSync(process.execPath, ['scripts/security/enable-privacy-hook.mjs'], { cwd: f.root, stdio: 'pipe' });
+  f.git('config', 'core.hooksPath', '.existing-hooks');
+  assert.throws(run);
+  assert.equal(f.git('config', 'core.hooksPath').trim(), '.existing-hooks');
+  f.git('config', '--unset', 'core.hooksPath');
+  run();
+  f.git('add', '.');
+  f.git('hook', 'run', 'pre-commit');
+  f.write('renamed.txt', JSON.stringify({ tasks: [], buckets: [] }));
+  f.git('add', 'renamed.txt');
+  assert.throws(() => f.git('hook', 'run', 'pre-commit'), error => error.stderr.includes('planner-data'));
+});

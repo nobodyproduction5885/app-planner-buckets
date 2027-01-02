@@ -83,3 +83,9 @@ private-data/
 .user-data/
 *.sqlite-wal
 *.sqlite-shm
+
+# Personal workspace settings and copies
+planner-storage.lock
+planner-backup-settings*.json
+planner-backup-*.json
+*.planner-backup

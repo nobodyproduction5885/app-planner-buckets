@@ -118,7 +118,8 @@ export function DataPanel({
             <p className="section-helper">
                 Export All data for a full backup. Project, bucket, and Unassigned
                 scopes are exchange files for Project import. Import and Restore
-                actions are in Advanced options.
+                actions are in Advanced options. JSON exports are readable by anyone with
+                file access. Save them outside all Git repositories, including private ones.
             </p>
             <StorageStatusCard />
             <DesktopUpdateCard />

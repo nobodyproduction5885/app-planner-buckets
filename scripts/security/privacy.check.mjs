@@ -20,3 +20,13 @@ test('reports a credential location without leaking its contents', () => {
   const sample = ['https:', '//user', ':fixture', '@example.invalid'].join('');
   assert.deepEqual(scanText('ok\n' + sample), [{ rule: 'credentialed-url', line: 2 }]);
 });
+
+test('recognizes renamed backups without confusing package manifests with planner data', () => {
+  for (const value of [
+    { version: 1, tasks: [], buckets: [] }, { data: { version: 2, tasks: [], buckets: [] } },
+    { format: 'bsp-planner-encrypted' }, { bucket: { name: 'Sample' }, tasks: [] },
+    { backupVersion: 1, directory: 'synthetic' },
+  ]) assert.deepEqual(scanText(JSON.stringify(value, null, 2)), [{ rule: 'planner-data', line: 1 }]);
+  assert.deepEqual(scanText(JSON.stringify({ name: 'planner-buckets', scripts: {} })), []);
+  assert.equal(sensitiveFilename('nested/planner-backup-settings.json'), true);
+});

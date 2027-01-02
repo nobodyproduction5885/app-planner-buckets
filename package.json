@@ -17,6 +17,7 @@
     "release:check": "node scripts/release/check-release-config.mjs",
     "verify:production-assets": "node scripts/security/production-assets.mjs",
     "security:environment": "node scripts/security/privacy.mjs --environment",
+    "privacy:enable": "node scripts/security/enable-privacy-hook.mjs",
     "privacy:check": "node scripts/security/privacy.mjs",
     "security:check": "npm run security:source && node --test scripts/security/installed-policy.check.mjs scripts/acceptance/native-profile.check.mjs scripts/acceptance/workspace-browser.check.mjs scripts/acceptance/workspace-native-inspect.check.mjs scripts/acceptance/workspace-native.check.mjs",
     "verify:security": "npm run security:check && node scripts/security/audit-dependencies.mjs",

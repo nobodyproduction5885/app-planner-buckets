@@ -1,7 +1,7 @@
 //! User-selected Save As for planner JSON, not an arbitrary frontend path API.
 //! Cancel never writes; an existing selected file is always refused.
 use crate::desktop_storage::validate_planner_json;
-use crate::storage_input::{validate_directory, validate_size};
+use crate::storage_input::{require_private_directory, validate_directory, validate_size};
 use serde_json::{json, Value};
 use std::{
     fs::{self, OpenOptions},
@@ -110,6 +110,7 @@ fn write_selected_export(
         .ok_or("Export destination has no parent directory.")?;
     validate_directory(parent)
         .map_err(|_| "Export destination must be an existing ordinary directory.".to_string())?;
+    require_private_directory(parent)?;
     let real_parent = fs::canonicalize(parent)
         .map_err(|_| "Could not verify export destination directory.".to_string())?;
     let protected = fs::canonicalize(protected_data_root)
@@ -256,6 +257,31 @@ mod tests {
         drop(first);
         assert!(ExportLease::acquire().is_ok());
     }
+    #[test]
+    fn renamed_exports_cannot_enter_nested_git_folders() {
+        let root = TestRoot::new();
+        let protected = root.0.join("protected");
+        fs::create_dir(&protected).unwrap();
+        for name in ["checkout", "linked", "bare"] {
+            let repo = root.0.join(name);
+            let nested = repo.join("nested");
+            fs::create_dir_all(&nested).unwrap();
+            match name {
+                "linked" => fs::write(repo.join(".git"), b"gitdir: ../synthetic").unwrap(),
+                "checkout" => fs::create_dir(repo.join(".git")).unwrap(),
+                _ => {
+                    fs::write(repo.join("HEAD"), b"ref: refs/heads/main").unwrap();
+                    fs::create_dir(repo.join("objects")).unwrap();
+                    fs::create_dir(repo.join("refs")).unwrap();
+                }
+            }
+            let file = nested.join("renamed.json");
+            let error = write_selected_export(&file, full_data().as_bytes(), &protected).unwrap_err();
+            assert!(error.contains("Git repository"));
+            assert!(!file.exists());
+        }
+    }
+
     #[test]
     fn exact_bytes_saved_once_without_overwriting_or_touching_app_data() {
         let root = TestRoot::new();
