@@ -92,7 +92,7 @@ describe('plannerPersistence v2 activation', () => {
     it('stops after a failed migration write and can retry from the intact legacy plan', () => {
         const raw = JSON.stringify(createV1Data());
         localStorage.setItem(PLANNER_STORAGE_KEY_V1, raw);
-        vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('quota'); });
+        vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('quota'); });
         expect(() => loadPlannerDataV2FromLocalStorage()).toThrow('quota');
         expect(localStorage.getItem(PLANNER_STORAGE_KEY_V1)).toBe(raw);
         expect(localStorage.getItem(PLANNER_STORAGE_KEY_V2)).toBeNull();
@@ -101,7 +101,7 @@ describe('plannerPersistence v2 activation', () => {
 
     it('stops on unverified recovery and leaves the original value untouched', () => {
         localStorage.setItem(PLANNER_STORAGE_KEY_V2, '{broken');
-        const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {});
+        const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {});
         expect(() => loadPlannerDataV2FromLocalStorage()).toThrow('could not be verified');
         expect(write).toHaveBeenCalledTimes(1);
         expect(localStorage.getItem(PLANNER_STORAGE_KEY_V2)).toBe('{broken');
