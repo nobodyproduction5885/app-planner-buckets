@@ -18,6 +18,12 @@ Start with a disposable task list. Test backup and restore in an empty workspace
 
 Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
 
+## Keep personal plans out of Git
+
+The desktop app stores the live planner and recovery files in its local application data folder. The desktop file picker refuses exports inside standard Git checkouts, linked worktrees and bare repositories. Browser saves use browser storage. Browser downloads cannot inspect the destination, so choose a private folder outside Git. Clipboard contents and ordinary JSON exports can include the full text of tasks.
+
+For local development, review the tracked hooks and run `npm run privacy:enable` once per clone before committing. It refuses to replace existing hooks. The pre-commit check scans staged blobs and the worktree for known filenames and recognizable JSON, including renamed plans. Hooks can be bypassed and cannot identify every format. Never add private files or paste them into issues, logs or tests. CI happens after upload.
+
 ## Continuous integration
 
 Pull requests and pushes to main check the source inventory, CI policy, private build configuration, privacy patterns, application tests and production assets. CI runs without signing, publishing or installing the desktop app. Full installed-lifecycle checks require separate Windows acceptance scripts outside this source snapshot.

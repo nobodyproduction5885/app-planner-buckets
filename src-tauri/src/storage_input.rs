@@ -85,6 +85,29 @@ pub(crate) fn validate_directory(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Reject both checkout roots and linked worktrees. Check lexical and resolved
+/// ancestors on each write, without launching Git or trusting repository config.
+pub(crate) fn require_private_directory(path: &Path) -> Result<(), String> {
+    const UNKNOWN: &str = "Cannot verify this location. Choose a local folder outside Git.";
+    if !path.is_absolute() {
+        return Err(UNKNOWN.into());
+    }
+    let resolved = fs::canonicalize(path).map_err(|_| UNKNOWN.to_string())?;
+    for location in [path, resolved.as_path()] {
+        for ancestor in location.ancestors() {
+            let present = |name: &str| match fs::symlink_metadata(ancestor.join(name)) {
+                Ok(_) => Ok(true),
+                Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
+                Err(_) => Err(UNKNOWN.to_string()),
+            };
+            if present(".git")? || (present("HEAD")? && present("objects")? && present("refs")?) {
+                return Err("Choose a private folder outside a Git repository.".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, String> {
     read_optional_with_limit(path, MAX_STORAGE_FILE_BYTES)
 }

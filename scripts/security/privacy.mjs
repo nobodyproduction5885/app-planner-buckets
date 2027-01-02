@@ -33,11 +33,30 @@ function decodeEscapes(text) {
     });
 }
 
+// Detect renamed full workspaces, exchanges, recovery files and encrypted backups.
+// A finding deliberately contains neither file content nor user-controlled fields.
+function containsPlannerData(text) {
+  if (!/^\s*[\[{]/.test(text)) return false;
+  let root;
+  try { root = JSON.parse(text); } catch { return false; }
+  const pending = [root];
+  while (pending.length) {
+    const item = pending.pop();
+    if (!item || typeof item !== 'object') continue;
+    if ((typeof item.format === 'string' && /^bsp-planner-/.test(item.format))
+      || (Array.isArray(item.tasks) && (Array.isArray(item.buckets) || item.bucket))
+      || (item.backupVersion === 1 && typeof item.directory === 'string')) return true;
+    for (const value of Object.values(item)) if (value && typeof value === 'object') pending.push(value);
+  }
+  return false;
+}
+
 /** Report every affected source line, never the matched value. */
 export function scanText(text) {
   if (typeof text !== 'string') throw new TypeError('Privacy input must be text.');
   if (text.length > MAX_FILE_BYTES) throw new Error('Privacy input exceeds scan budget.');
   const findings = new Map();
+  if (containsPlannerData(text)) findings.set('planner-data', { rule: 'planner-data', line: 1 });
   for (const [index, original] of text.split('\n').entries()) {
     let variant = original;
     for (let pass = 0; pass < 4; pass += 1) {
@@ -79,7 +98,8 @@ export function sensitiveFilename(name) {
   return (/^\.env(?:\.|$)/i.test(base) && !/^\.env\.(?:example|template)$/i.test(base))
     || /\.(?:pem|key|pfx|p12|kdbx|sqlite3?|db|exe|msi|dmp)$/i.test(base)
     || /^(?:bsp-planner-|bucket-planner-|planner-v2(?:\.|$)|routine-\d{4}-|operation-|corrupt-primary-)/i.test(base)
-    || base === 'restore-recovery.json';
+    || /^(?:planner-backup-|planner-storage\.lock$|restore-recovery\.json$|migration-v1\.complete$)/i.test(base)
+    || /\.planner-backup$/i.test(base);
 }
 
 export function assertSecretFreeEnvironment(environment) {
@@ -150,6 +170,10 @@ export function scanRepository(directory) {
     if (used > MAX_TOTAL_BYTES) throw new Error('Repository exceeds scan budget.');
     const result = scanBytes(bytes);
     if (result.binary) binaryFiles += 1; else textFiles += 1;
+    if (result.findings.some(item => item.rule === 'planner-data')) {
+      failures.push(label.split('/')[0] + '/[redacted filename]: planner-data');
+      return;
+    }
     for (const { rule, line } of result.findings) failures.push(`${label}:${line}: ${rule}${result.binary ? ' (binary string)' : ''}`);
   };
   const labelFor = (name) => scanText(name).length || sensitiveFilename(name)
