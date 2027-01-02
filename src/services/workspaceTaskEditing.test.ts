@@ -1,3 +1,5 @@
+import { normalizeResourceTags } from '../types/migration';
+import { rankOpenTasksForFocus } from './workspaceSelectors';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { usePlannerHistory } from '../hooks/usePlannerHistory';
@@ -166,4 +168,26 @@ describe('workspace task edit compare-and-apply', () => {
     expect(result.current.state).toEqual(initial);
     expect(result.current.canUndo).toBe(false);
   });
+});
+
+it('ranks by edited priority, rejects stale edits and undoes planning changes in one step', () => {
+  const data = workspaceFixture();
+  const task = data.tasks[1];
+  const action: PlannerActionV2 = { type: 'WORKSPACE_EDIT_TASK', taskId: task.id,
+    expected: taskEditVersion(task), updatedAt: timestamp,
+    draft: { title: task.title, description: task.description, bucketId: task.bucketId,
+      priority: 3, resourceTags: normalizeResourceTags(['notes']) } };
+  const { result } = renderHook(() => usePlannerHistory<PlannerDataV2, PlannerActionV2>(data, plannerReducerV2));
+  act(() => result.current.dispatch(action));
+  const updated = result.current.state;
+  expect(rankOpenTasksForFocus(updated.tasks)[0].id).toBe(task.id);
+  expect(updated.tasks[1].resourceTags).toEqual(['notes']);
+  expect(updated.workspace).toEqual(data.workspace);
+  for (const expected of [action.expected, { ...action.expected, priority: 3 as const }]) {
+    expect(plannerReducerV2(updated, { ...action, expected, draft: { ...action.draft, title: 'Stale' } })).toBe(updated);
+  }
+  act(() => result.current.undo());
+  expect(result.current.state).toEqual(data);
+  act(() => result.current.redo());
+  expect(result.current.state).toEqual(updated);
 });

@@ -109,3 +109,16 @@ describe('workspace draft and save safety', () => {
     expect(screen.queryByText('Saved locally')).not.toBeInTheDocument();
   });
 });
+
+it('submits planning fields from a shared task without changing ownership', () => {
+  const view = makeView(workspaceFixture());
+  render(<WorkspaceViewContext.Provider value={view}><WorkspaceTaskDialog taskId="task-alpha" onClose={vi.fn()} /></WorkspaceViewContext.Provider>);
+  fireEvent.change(screen.getByLabelText('Priority'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Resource tag'), { target: { value: ' Writing ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+  expect(view.dispatch).toHaveBeenCalledWith(expect.objectContaining({
+    type: 'WORKSPACE_EDIT_TASK', taskId: 'task-alpha',
+    expected: expect.objectContaining({ priority: 0, resourceTags: [], projectId: 'planner-alpha' }),
+    draft: expect.objectContaining({ priority: 1, resourceTags: ['writing'] }),
+  }));
+});

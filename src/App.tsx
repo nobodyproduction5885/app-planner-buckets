@@ -47,7 +47,6 @@ import { coercePlannerDataToV2 } from './services/plannerImport';
 import {
   buildStructuredBucketCopyDocument,
   formatProjectMarkdownForCopy,
-  type StructuredBucketCopyTask,
 } from './services/plannerExchange';
 import {
   buildPlannerExportFilename,
@@ -211,8 +210,8 @@ const createTask = (projectId: string, draft: TaskDraft, id = createId(), timest
   title: draft.title.trim(),
   description: draft.description.trim(),
   bucketId: draft.bucketId,
-  priority: 0,
-  resourceTags: [],
+  priority: draft.priority ?? 0,
+  resourceTags: draft.resourceTags ?? [],
   pinned: false,
   completed: false,
   archivedAt: null,
@@ -403,7 +402,7 @@ export default function App() {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [draggedTaskIds, setDraggedTaskIds] = useState<string[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
-  const [taskClipboard, setTaskClipboard] = useState<StructuredBucketCopyTask[]>([]);
+  const [taskClipboard, setTaskClipboard] = useState<TaskDraft[]>([]);
   const [activePasteBucketId, setActivePasteBucketId] = useState<string | null>(null);
   const [latestPasteUndo, setLatestPasteUndo] = useState<PasteUndoState | null>(null);
   const [draggedBucketId, setDraggedBucketId] = useState<string | null>(null);
@@ -709,7 +708,8 @@ export default function App() {
           if (!query) return true;
           return (
             task.title.toLowerCase().includes(query) ||
-            task.description.toLowerCase().includes(query)
+            task.description.toLowerCase().includes(query) ||
+            task.resourceTags.some(tag => tag.includes(query))
           );
         }),
       );
@@ -1868,8 +1868,9 @@ export default function App() {
       tasks.map((task) => ({
         title: task.title,
         description: task.description,
-        completed: task.completed,
-        pinned: task.pinned,
+        bucketId: task.bucketId,
+        priority: task.priority,
+        resourceTags: [...task.resourceTags],
       })),
     );
   };
@@ -1911,7 +1912,8 @@ export default function App() {
       return;
     }
 
-    setTaskClipboard(copyDocument.tasks);
+    // Keep local metadata inside the app. The exported JSON format stays unchanged.
+    setClipboardFromTasks(tasksByBucket.get(bucketId) ?? []);
     setActivePasteBucketId(bucketId);
     copyTextWithStatus(
       JSON.stringify(copyDocument, null, 2),
@@ -1966,6 +1968,8 @@ export default function App() {
     const pastedTasks = taskClipboard.map((task) => createTask(effectiveActiveProjectId, {
       title: task.title,
       description: task.description,
+      priority: task.priority,
+      resourceTags: task.resourceTags?.slice(),
       bucketId: destinationBucketId,
     }));
     const bucketName = destinationBucketId
