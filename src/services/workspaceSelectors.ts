@@ -161,6 +161,55 @@ export function allLinkTargets(data: PlannerDataV2): WorkspaceTarget[] {
     ...data.tasks.filter((entry) => entry.archivedAt === null).map((entry) => ({ kind: 'task' as const, id: entry.id })),
   ];
 }
+export interface LinkOption {
+  target: WorkspaceTarget;
+  label: string;
+  ownerName?: string;
+}
+
+/** Scan only the chosen kind once. Count every match but keep at most one page. */
+export function searchLinkTargets(
+  data: PlannerDataV2,
+  taskId: string,
+  kind: WorkspaceTarget['kind'],
+  query: string,
+): { count: number; options: LinkOption[] } {
+  const workspace = workspaceOf(data);
+  const linked = new Set(workspace.taskLinks.filter(link => link.taskId === taskId && link.target.kind === kind)
+    .map(link => link.target.id));
+  const labels = new Map(workspace.repositoryLabels.map(entry => [targetKey(entry), entry.label]));
+  const parents = new Map(workspace.memberships.map(entry => [entry.plannerId, entry.projectId]));
+  const planners = new Map(data.projects.map(entry => [entry.id, entry.name]));
+  const search = query.trim().replace(/^@/, '').toLowerCase();
+  const options: LinkOption[] = [];
+  let count = 0;
+  const visit = (id: string, name: string, plannerId?: string) => {
+    if (linked.has(id) || (kind === 'task' && id === taskId)) return;
+    const parent = plannerId ? parents.get(plannerId) : id;
+    const repo = (plannerId && labels.get('planner:' + plannerId)) || (parent && labels.get('project:' + parent));
+    const label = repo ? name + ' · ' + repo : name;
+    if (search && !(label + ' ' + id).toLowerCase().includes(search)) return;
+    count++;
+    if (options.length < 100) {
+      options.push({ target: { kind, id }, label, ownerName: plannerId && kind !== 'planner' ? planners.get(plannerId) : undefined });
+    }
+  };
+  switch (kind) {
+    case 'project':
+      for (const entry of workspace.groups) if (entry.kind === 'project') visit(entry.id, entry.name);
+      break;
+    case 'planner':
+      for (const entry of data.projects) visit(entry.id, entry.name, entry.id);
+      break;
+    case 'bucket':
+      for (const entry of data.buckets) visit(entry.id, entry.name, entry.projectId);
+      break;
+    case 'task':
+      for (const task of data.tasks) if (task.archivedAt === null) visit(task.id, task.title, task.projectId);
+  }
+  return { count, options };
+}
+
 export function taskConnections(data: PlannerDataV2, taskId: string): Array<{ link: SharedTaskLink; other: WorkspaceTarget; incoming: boolean }> {
   return workspaceOf(data).taskLinks.flatMap<{ link: SharedTaskLink; other: WorkspaceTarget; incoming: boolean }>((link) => {
     if (link.taskId === taskId) return [{ link, other: link.target, incoming: false }];

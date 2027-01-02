@@ -5,7 +5,7 @@ import type { WorkspaceTargetKind } from '../types/workspace';
 import { useWorkspaceView } from './WorkspaceContext';
 import { issueReferencesFromDescription } from '../services/issueReferences';
 import { WorkspaceDialog } from './WorkspaceDialog';
-import { allLinkTargets, targetKey, targetName, taskConnections, taskOrigin, targetPlannerId } from '../services/workspaceSelectors';
+import { searchLinkTargets, targetKey, targetName, taskConnections, taskOrigin } from '../services/workspaceSelectors';
 import { newWorkspaceId } from '../services/workspaceCommands';
 import { sameTaskEditVersion, taskEditVersion, type WorkspaceTaskEditVersion } from '../services/workspaceTaskEditing';
 
@@ -44,15 +44,12 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
   const transferBucketValid = !transferBucketId || transferBuckets.some((bucket) => bucket.id === transferBucketId);
   const canTransfer = Boolean(task && task.archivedAt === null && baseline && view && !view.blocked
     && !stale && !dirty && !submitted && transferPlannerValid && transferBucketValid);
-  const targets = useMemo(() => data ? allLinkTargets(data) : [], [data]);
   const connections = data ? taskConnections(data, taskId) : [];
   const savedIssueReferences = useMemo(() => issueReferencesFromDescription(task?.description ?? ''), [task?.description]);
-  const ownTargets = new Set(connections.filter((entry) => !entry.incoming).map((entry) => targetKey(entry.other)));
-  const search = query.trim().replace(/^@/, '').toLowerCase();
-  const matching = data ? targets.filter((target) => target.kind === targetKind
-    && !(target.kind === 'task' && target.id === taskId) && !ownTargets.has(targetKey(target))
-    && `${targetName(data, target)} ${target.id}`.toLowerCase().includes(search)) : [];
-  const options = matching.slice(0, 100);
+  const { count, options } = useMemo(
+    () => data ? searchLinkTargets(data, taskId, targetKind, query) : { count: 0, options: [] },
+    [data, taskId, targetKind, query],
+  );
 
   useEffect(() => setSelectedTarget(''), [query, targetKind]);
   // A completed move changes task.projectId. Any previous destination/bucket
@@ -177,7 +174,7 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
         <p className="workspace-helper">Choose exact targets. References share this task without copying it. Names and optional repository labels follow renames; title text never silently assigns a target.</p>
         <form onSubmit={(event) => {
           event.preventDefault(); if (view.blocked) return;
-          const target = options.find((entry) => targetKey(entry) === selectedTarget); if (!target) return;
+          const target = options.find((entry) => targetKey(entry.target) === selectedTarget)?.target; if (!target) return;
           view.dispatch({ type: 'WORKSPACE_LINK_TASK', id: newWorkspaceId(data), taskId, target }); setSelectedTarget('');
         }}><fieldset disabled={view.blocked}>
           <legend>Link to a project, planner, bucket or task</legend>
@@ -187,15 +184,13 @@ function TaskEditorSession({ taskId, task, onClose }: { taskId: string; task: Pl
           <label>Find an @ target<input type="search" placeholder="@ name or repository" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <label>Exact target<select value={selectedTarget} onChange={(event) => setSelectedTarget(event.target.value)}>
             <option value="">Choose a target explicitly</option>
-            {options.map((target) => {
-              const owner = targetPlannerId(data, target);
-              const planner = owner && target.kind !== 'planner' ? data.projects.find((entry) => entry.id === owner)?.name : null;
-              return <option key={targetKey(target)} value={targetKey(target)}>@{targetName(data, target)}{planner ? ` / ${planner}` : ''} · {target.id.slice(-8)}</option>;
-            })}
+            {options.map(({ target, label, ownerName }) => (
+              <option key={targetKey(target)} value={targetKey(target)}>@{label}{ownerName ? ' / ' + ownerName : ''} · {target.id.slice(-8)}</option>
+            ))}
           </select></label>
-          <button type="submit" className="secondary-button" disabled={!options.some((entry) => targetKey(entry) === selectedTarget)}>Add shared reference</button>
+          <button type="submit" className="secondary-button" disabled={!options.some((entry) => targetKey(entry.target) === selectedTarget)}>Add shared reference</button>
         </fieldset></form>
-        <p className="workspace-helper">{matching.length} matching targets.{matching.length > options.length ? ' First 100 shown; narrow the search to select an exact target.' : ''}</p>
+        <p className="workspace-helper">{count} matching targets.{count > options.length ? ' First 100 shown; narrow the search to select an exact target.' : ''}</p>
         <ul className="workspace-link-list">{connections.map(({ link, other, incoming }) => <li key={link.id}>
           <span>{incoming ? 'Linked from ' : 'Shared with '}<strong>@{targetName(data, other)}</strong><small>{other.kind}</small></span>
           <button type="button" className="text-button" disabled={view.blocked} onClick={() => view.dispatch({ type: 'WORKSPACE_UNLINK_TASK', linkId: link.id })}>Remove reference</button>
